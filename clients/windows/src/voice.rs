@@ -1,5 +1,6 @@
 use windows::Win32::Media::Speech::{
-    ISpRecoResult, ISpRecognizer, SPEI_RECOGNITION, SPEVENT, SPLO_STATIC, SPRS_ACTIVE, SpSharedRecognizer,
+    ISpRecoResult, ISpRecognizer, SPEI_RECOGNITION, SPEI_RESERVED1, SPEI_RESERVED2, SPEVENT, SPLO_STATIC, SPRS_ACTIVE,
+    SpSharedRecognizer,
 };
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
@@ -19,7 +20,8 @@ fn listen() -> Result<String, String> {
         unsafe {
             let recognizer: ISpRecognizer = CoCreateInstance(&SpSharedRecognizer, None, CLSCTX_ALL)?;
             let context = recognizer.CreateRecoContext()?;
-            let interest = 1u64 << SPEI_RECOGNITION.0;
+            // SAPI's SPFEI macro includes both flag-check bits for every event mask.
+            let interest = (1u64 << SPEI_RECOGNITION.0) | (1u64 << SPEI_RESERVED1.0) | (1u64 << SPEI_RESERVED2.0);
             context.SetNotifyWin32Event()?;
             context.SetInterest(interest, interest)?;
             let grammar = context.CreateGrammar(1)?;
