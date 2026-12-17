@@ -484,6 +484,13 @@ impl<T: Transport> Client<T> {
                 self.wake = None;
             }
             let result = self.execute(&c);
+            if let Some(error) = result.error.as_deref().and_then(|e| e.strip_prefix("skyfall_replay: ")) {
+                let reason = format!("Skyfall stopped before repeating input: {error}.");
+                self.finished.push(result);
+                self.queue.clear();
+                self.send_results()?;
+                return Err(reason);
+            }
             self.finished.push(result);
             self.queue.pop_front();
         }

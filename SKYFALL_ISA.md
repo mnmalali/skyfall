@@ -24,6 +24,7 @@ I can see what Skyfall changed in the app I selected and stop it while it works.
 | Identity | Start menu or launcher displays upstream branding |
 | Install | Fresh installation fails to launch the bundled runtime |
 | Act | Target records different text or no button activation |
+| Replay | A repeated planner activation causes a second press on the same unchanged button |
 | Consent | Live input occurs before target selection and authorization |
 | Voice | A spoken task fails to reach the installed input field |
 | Release | Published download differs from the tested MSI |

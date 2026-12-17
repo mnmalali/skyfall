@@ -310,7 +310,8 @@ fn private_background_session_types_and_presses_through_ui_automation() {
         let consent_dir = profile.join(".freefall");
         std::fs::create_dir_all(&consent_dir).unwrap();
         std::fs::write(consent_dir.join("client-consent.json"), r#"{"accepted":[]}"#).unwrap();
-        let mut app = Command::new("cmd.exe")
+        let mut command = Command::new("cmd.exe");
+        command
             .args(["/d", "/c"])
             .arg(launcher)
             .env("USERPROFILE", profile)
@@ -318,9 +319,8 @@ fn private_background_session_types_and_presses_through_ui_automation() {
             .env("FREEFALL_DECIDER", "local")
             .env("FREEFALL_DATA_DIR", repo().join(".scratch/installed-task"))
             .env("FREEFALL_FAKE_SCRIPT_FILE", script.canonicalize().unwrap())
-            .stdin(Stdio::piped())
-            .spawn()
-            .unwrap();
+            .stdin(Stdio::piped());
+        let mut app = command.spawn().unwrap();
         app.stdin
             .take()
             .unwrap()
@@ -337,6 +337,23 @@ fn private_background_session_types_and_presses_through_ui_automation() {
             fx.out.try_recv().is_err(),
             "preview and run must produce only one press"
         );
+        let press = format!("press #{}\n", button.n.unwrap());
+        std::fs::write(&script, format!("{press}{press}done \"finished\"\n")).unwrap();
+        let mut replay = command.stderr(Stdio::piped()).spawn().unwrap();
+        replay
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(b"freefall-fixture\nPress the button once\nrun\n\n")
+            .unwrap();
+        let observed = replay.wait_with_output().unwrap();
+        let stderr = String::from_utf8_lossy(&observed.stderr);
+        assert!(stderr.contains("stopped before repeating input"), "{stderr}");
+        assert_eq!(
+            fx.out.recv_timeout(Duration::from_secs(5)).unwrap(),
+            "pressed name=hello from freefallSkyfall installed"
+        );
+        assert!(fx.out.try_recv().is_err(), "replayed the acknowledged press");
     }
 
     // Privacy: the secret never left the client, nothing else was read.

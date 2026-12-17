@@ -74,6 +74,8 @@ pub struct WinAx {
     /// Live elements of the last read, indexed by `UiaElement::handle`.
     store: Vec<IUIAutomationElement>,
     last: Vec<UiaElement>,
+    last_press: Option<IUIAutomationElement>,
+    last_insert: Option<(IUIAutomationElement, String, String)>,
 }
 
 impl WinAx {
@@ -100,6 +102,8 @@ impl WinAx {
                 cache,
                 store: Vec::new(),
                 last: Vec::new(),
+                last_press: None,
+                last_insert: None,
             })
         }
     }
@@ -257,6 +261,24 @@ impl Accessibility for WinAx {
             None
         };
         let act = uia::plan_act(&e, action, current.as_deref(), self.background)?;
+        let interactive = self.background && std::env::var_os("SKYFALL_REQUIRE_OWNER").is_some();
+        let same_control = |previous: &IUIAutomationElement| unsafe {
+            self.uia
+                .CompareElements(previous, &live)
+                .is_ok_and(|same| same.as_bool())
+        };
+        if interactive {
+            let repeated = match action {
+                AxAction::Press => self.last_press.as_ref().is_some_and(same_control),
+                AxAction::Insert(text) => self.last_insert.as_ref().is_some_and(|(control, prior, value)| {
+                    prior == text && current.as_ref() == Some(value) && same_control(control)
+                }),
+                _ => false,
+            };
+            if repeated {
+                return Err("skyfall_replay: the planner repeated a completed action on the same control".into());
+            }
+        }
         // SAFETY: pattern calls on a live element of the bound target.
         unsafe {
             match &act {
@@ -282,6 +304,16 @@ impl Accessibility for WinAx {
             }
         }
         .map_err(err("act"))?;
+        if interactive {
+            match (action, &act) {
+                (AxAction::Press, _) => self.last_press = Some(live),
+                (AxAction::Insert(text), UiaAct::SetValue(value)) => {
+                    self.last_insert = Some((live, text.clone(), value.clone()));
+                    self.last_press = None;
+                }
+                _ => {}
+            }
+        }
         Ok(act.via())
     }
 }
