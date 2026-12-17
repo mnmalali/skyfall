@@ -17,7 +17,26 @@ pub fn run() -> io::Result<()> {
         if app.is_empty() {
             return Ok(());
         }
-        let task = prompt("Task: ")?;
+        let task = prompt("Type a task, or enter /voice to dictate: ")?;
+        #[cfg(windows)]
+        let task = if task == "/voice" {
+            match super::voice::dictate() {
+                Ok(words) if !words.trim().is_empty() => {
+                    println!("Heard: {words}");
+                    words
+                }
+                Ok(_) => {
+                    println!("No speech recognized.");
+                    continue;
+                }
+                Err(error) => {
+                    eprintln!("Windows dictation unavailable: {error}");
+                    continue;
+                }
+            }
+        } else {
+            task
+        };
         if task.is_empty() {
             continue;
         }

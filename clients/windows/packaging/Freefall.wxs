@@ -67,6 +67,7 @@
          set at run time so [INSTALLFOLDER] is the real one. -->
     <ui:WixUI Id="WixUI_Minimal" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)skyfall-banner.bmp" />
     <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT"
                  Value="Skyfall is installed in [INSTALLFOLDER]. Start it from the Start menu: Skyfall."
                  After="CostFinalize"

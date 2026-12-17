@@ -295,20 +295,36 @@ fn private_background_session_types_and_presses_through_ui_automation() {
     assert_eq!(pressed, "pressed name=hello from freefall");
 
     if let Some(launcher) = std::env::var_os("SKYFALL_INSTALLED_LAUNCHER") {
-        std::fs::write(&script, format!(
-            "type #{} \"Skyfall installed\"\npress #{}\ndone \"finished\"\n",
-            field.n.unwrap(), button.n.unwrap()
-        )).unwrap();
+        std::fs::write(
+            &script,
+            format!(
+                "type #{} \"Skyfall installed\"\npress #{}\ndone \"finished\"\n",
+                field.n.unwrap(),
+                button.n.unwrap()
+            ),
+        )
+        .unwrap();
         let mut app = Command::new("cmd.exe")
-            .args(["/d", "/c"]).arg(launcher)
+            .args(["/d", "/c"])
+            .arg(launcher)
             .env("FREEFALL_PROVIDER", "fake:scripted")
             .env("FREEFALL_DECIDER", "local")
             .env("FREEFALL_DATA_DIR", repo().join(".scratch/installed-task"))
             .env("FREEFALL_FAKE_SCRIPT_FILE", script.canonicalize().unwrap())
             .stdin(Stdio::piped())
-            .spawn().unwrap();
-        app.stdin.take().unwrap().write_all(b"freefall-fixture\nFill the name and press the button\nrun\n\n").unwrap();
-        assert_eq!(fx.out.recv_timeout(Duration::from_secs(90)).expect("installed launcher did not press the button"), "pressed name=Skyfall installed");
+            .spawn()
+            .unwrap();
+        app.stdin
+            .take()
+            .unwrap()
+            .write_all(b"freefall-fixture\nFill the name and press the button\nrun\n\n")
+            .unwrap();
+        assert_eq!(
+            fx.out
+                .recv_timeout(Duration::from_secs(90))
+                .expect("installed launcher did not press the button"),
+            "pressed name=Skyfall installed"
+        );
         assert!(app.wait().unwrap().success());
     }
 

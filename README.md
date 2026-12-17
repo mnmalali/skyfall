@@ -7,7 +7,8 @@ Skyfall is a Windows desktop assistant based on [Freefall](https://github.com/wa
 1. Install the x64 MSI from [Skyfall releases](https://github.com/mnmalali/skyfall/releases).
 2. Configure a planner using the upstream engine's `FREEFALL_PROVIDER` setting and the credentials for your chosen provider.
 3. Open the target app, then open **Skyfall** from Start. Enter the target process name, such as `notepad`.
-4. Enter your task. Choose **preview** to inspect a plan or **run** to allow Skyfall to type and click in that app. Press Esc twice to stop.
+4. Type your task or enter `/voice` to dictate with Windows speech recognition. Skyfall displays the recognized words before asking for permission.
+5. Choose **preview** to inspect a plan or **run** to allow Skyfall to type and click in that app. Press Esc twice to stop.
 
 The selected app's windows and accessible text go to the configured planner. Background mode supports accessibility actions and targeted input. Commands that require confirmation are declined by the console client.
 

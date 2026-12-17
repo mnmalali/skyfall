@@ -27,6 +27,8 @@ pub mod hooks;
 pub mod keys;
 mod launcher;
 pub mod uia;
+#[cfg(windows)]
+mod voice;
 pub mod winlist;
 
 #[cfg(windows)]
@@ -63,7 +65,13 @@ pub fn disclosure(a: &Args) -> String {
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--interactive"] {
-        return launcher::run().map_or_else(|e| { eprintln!("Skyfall: {e}"); 1 }, |()| 0);
+        return launcher::run().map_or_else(
+            |e| {
+                eprintln!("Skyfall: {e}");
+                1
+            },
+            |()| 0,
+        );
     }
     let a = match runner::parse_args(&args) {
         Ok(a) => a,
