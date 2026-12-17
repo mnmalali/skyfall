@@ -304,9 +304,16 @@ fn private_background_session_types_and_presses_through_ui_automation() {
             ),
         )
         .unwrap();
+        // The test pipes task input and has no interactive terminal for first-run disclosure.
+        // Model a returning offline user in a disposable profile. No hosted recipient is approved.
+        let profile = repo().join(".scratch/installed-profile");
+        let consent_dir = profile.join(".freefall");
+        std::fs::create_dir_all(&consent_dir).unwrap();
+        std::fs::write(consent_dir.join("client-consent.json"), r#"{"accepted":[]}"#).unwrap();
         let mut app = Command::new("cmd.exe")
             .args(["/d", "/c"])
             .arg(launcher)
+            .env("USERPROFILE", profile)
             .env("FREEFALL_PROVIDER", "fake:scripted")
             .env("FREEFALL_DECIDER", "local")
             .env("FREEFALL_DATA_DIR", repo().join(".scratch/installed-task"))
@@ -317,15 +324,19 @@ fn private_background_session_types_and_presses_through_ui_automation() {
         app.stdin
             .take()
             .unwrap()
-            .write_all(b"freefall-fixture\nFill the name and press the button\nrun\n\n")
+            .write_all(b"freefall-fixture\nAppend to the name and press the button\npreview\nfreefall-fixture\nAppend to the name and press the button\nrun\n\n")
             .unwrap();
         assert_eq!(
             fx.out
                 .recv_timeout(Duration::from_secs(90))
                 .expect("installed launcher did not press the button"),
-            "pressed name=Skyfall installed"
+            "pressed name=hello from freefallSkyfall installed"
         );
         assert!(app.wait().unwrap().success());
+        assert!(
+            fx.out.try_recv().is_err(),
+            "preview and run must produce only one press"
+        );
     }
 
     // Privacy: the secret never left the client, nothing else was read.
