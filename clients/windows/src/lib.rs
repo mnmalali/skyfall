@@ -25,6 +25,7 @@ pub mod brain;
 pub mod frame;
 pub mod hooks;
 pub mod keys;
+mod launcher;
 pub mod uia;
 pub mod winlist;
 
@@ -61,6 +62,9 @@ pub fn disclosure(a: &Args) -> String {
 /// Windows backends (Windows only).
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["--interactive"] {
+        return launcher::run().map_or_else(|e| { eprintln!("Skyfall: {e}"); 1 }, |()| 0);
+    }
     let a = match runner::parse_args(&args) {
         Ok(a) => a,
         Err(e) => {
@@ -97,6 +101,9 @@ fn run_real(a: &Args, print: impl FnMut(String)) -> Result<(), String> {
         ..a.clone()
     };
     let owner_token = ensured.owner_token;
+    if owner_token.is_none() && std::env::var_os("SKYFALL_REQUIRE_OWNER").is_some() {
+        return Err("Skyfall needs its bundled brain. Close the other service on the brain port and retry.".into());
+    }
     // A run without --text only checks the connection: no capture backend,
     // no input hooks; the fake ones stand in and no frame is sent. It still
     // proves the token of the brain this run started.
